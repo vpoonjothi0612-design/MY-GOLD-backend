@@ -81,7 +81,13 @@ export const getUser = async (req, res, next) => {
 export const changeUserStatus = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { is_active } = req.body;
+    let { is_active, isActive } = req.body;
+    if (is_active === undefined && isActive !== undefined) is_active = isActive;
+    if (typeof is_active === 'object' && is_active !== null && 'is_active' in is_active) {
+      is_active = is_active.is_active;
+    }
+    if (is_active === 'true' || is_active === 1 || is_active === '1') is_active = true;
+    if (is_active === 'false' || is_active === 0 || is_active === '0') is_active = false;
 
     if (typeof is_active !== 'boolean') {
       return res.status(400).json({
@@ -155,16 +161,20 @@ export const getPricing = async (req, res, next) => {
 
 export const changePricing = async (req, res, next) => {
   try {
-    const { price } = req.body;
+    let raw = req.body?.price;
+    if (typeof raw === 'object' && raw !== null && raw.price !== undefined) {
+      raw = raw.price;
+    }
+    const numericPrice = parseFloat(raw);
 
-    if (price === undefined || price === null || isNaN(Number(price)) || Number(price) <= 0) {
+    if (raw === undefined || raw === null || isNaN(numericPrice) || numericPrice < 1) {
       return res.status(400).json({
         success: false,
-        message: 'Please provide a valid numeric price greater than 0.',
+        message: 'Please provide a valid price (₹1 or greater).',
       });
     }
 
-    const result = await updatePricingSetting(req.user.id, price);
+    const result = await updatePricingSetting(req.user.id, numericPrice);
 
     return res.status(200).json({
       success: true,

@@ -44,6 +44,11 @@ export const Payment = sequelize.define('Payment', {
     allowNull: false,
     defaultValue: 'UPI', // 'UPI', 'Card', 'Net Banking', 'Manual'
   },
+  payment_type: {
+    type: DataTypes.STRING(30),
+    allowNull: false,
+    defaultValue: 'one_time', // 'one_time', 'subscription'
+  },
   payment_date: {
     type: DataTypes.DATE,
     allowNull: false,
@@ -51,6 +56,30 @@ export const Payment = sequelize.define('Payment', {
   },
   expiry_date: {
     type: DataTypes.DATE,
+    allowNull: true,
+  },
+  razorpay_order_id: {
+    type: DataTypes.STRING(100),
+    allowNull: true,
+  },
+  razorpay_payment_id: {
+    type: DataTypes.STRING(100),
+    allowNull: true,
+  },
+  razorpay_signature: {
+    type: DataTypes.STRING(255),
+    allowNull: true,
+  },
+  razorpay_subscription_id: {
+    type: DataTypes.STRING(100),
+    allowNull: true,
+  },
+  razorpay_invoice_id: {
+    type: DataTypes.STRING(100),
+    allowNull: true,
+  },
+  event_id: {
+    type: DataTypes.STRING(100),
     allowNull: true,
   },
 }, {

@@ -73,6 +73,40 @@ export const User = sequelize.define('User', {
     allowNull: false,
     defaultValue: 'free',
   },
+  free_entries_used: {
+    type: DataTypes.INTEGER,
+    allowNull: false,
+    defaultValue: 0,
+  },
+  subscription_status: {
+    type: DataTypes.STRING(30),
+    allowNull: false,
+    defaultValue: 'free', // 'free', 'active', 'pending', 'cancelled', 'expired', 'paused', 'payment_failed'
+  },
+  subscription_expires_at: {
+    type: DataTypes.DATE,
+    allowNull: true,
+  },
+  razorpay_subscription_id: {
+    type: DataTypes.STRING(100),
+    allowNull: true,
+  },
+  razorpay_customer_id: {
+    type: DataTypes.STRING(100),
+    allowNull: true,
+  },
+  current_period_start: {
+    type: DataTypes.DATE,
+    allowNull: true,
+  },
+  current_period_end: {
+    type: DataTypes.DATE,
+    allowNull: true,
+  },
+  cancelled_at: {
+    type: DataTypes.DATE,
+    allowNull: true,
+  },
   last_login_at: {
     type: DataTypes.DATE,
     allowNull: true,
@@ -100,6 +134,13 @@ User.prototype.toSafeObject = function () {
     role: this.role || 'user',
     is_active: this.is_active !== false,
     plan: this.plan || 'free',
+    free_entries_used: this.free_entries_used || 0,
+    subscription_status: this.subscription_status || 'free',
+    subscription_expires_at: this.subscription_expires_at || null,
+    razorpay_subscription_id: this.razorpay_subscription_id || null,
+    current_period_start: this.current_period_start || null,
+    current_period_end: this.current_period_end || null,
+    cancelled_at: this.cancelled_at || null,
     last_login_at: this.last_login_at || null,
     preferred_city: this.preferred_city || 'Coimbatore',
     preferred_state: this.preferred_state || 'Tamil Nadu',

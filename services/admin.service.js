@@ -19,16 +19,35 @@ export const getDashboardStats = async () => {
   const failedPaymentsCount = await Payment.count({ where: { status: 'failed' } });
 
   const totalCollectedRevenue = (await Payment.sum('amount', { where: { status: 'paid' } })) || 0;
+  const subscriptionRevenue = (await Payment.sum('amount', { where: { status: 'paid', payment_type: 'subscription' } })) || 0;
+  const oneTimeRevenue = (await Payment.sum('amount', { where: { status: 'paid', payment_type: 'one_time' } })) || (totalCollectedRevenue - subscriptionRevenue);
+
+  // Subscription status breakdown
+  const activeSubscriptions = await User.count({ where: { subscription_status: 'active' } });
+  const cancelledSubscriptions = await User.count({ where: { subscription_status: 'cancelled' } });
+  const expiredSubscriptions = await User.count({ where: { subscription_status: 'expired' } });
+  const pausedSubscriptions = await User.count({ where: { subscription_status: 'paused' } });
 
   // 3. Current Paid Version Price configuration
   const priceSetting = await SystemSetting.findOne({ where: { setting_key: 'paid_version_price' } });
-  const currentPaidPrice = priceSetting ? parseFloat(priceSetting.setting_value) : 999;
+  const currentPaidPrice = priceSetting ? parseFloat(priceSetting.setting_value) : 199;
 
   // 4. Recent registered users (last 5)
   const recentUsers = await User.findAll({
     limit: 5,
     order: [['created_at', 'DESC']],
-    attributes: ['id', 'username', 'email', 'phone', 'plan', 'role', 'is_active', 'created_at'],
+    attributes: [
+      'id',
+      'username',
+      'email',
+      'phone',
+      'plan',
+      'role',
+      'is_active',
+      'subscription_status',
+      'current_period_end',
+      'created_at',
+    ],
   });
 
   // 5. Recent transactions (last 5)
@@ -75,6 +94,14 @@ export const getDashboardStats = async () => {
       activePercentage: totalUsers > 0 ? ((activeUsers / totalUsers) * 100).toFixed(1) : 0,
       inactivePercentage: totalUsers > 0 ? ((inactiveUsers / totalUsers) * 100).toFixed(1) : 0,
     },
+    subscriptions: {
+      active: activeSubscriptions,
+      cancelled: cancelledSubscriptions,
+      expired: expiredSubscriptions,
+      paused: pausedSubscriptions,
+      subscriptionRevenue,
+      oneTimeRevenue,
+    },
     assets: {
       total: totalAssets,
       gold: totalGoldAssets,
@@ -87,12 +114,15 @@ export const getDashboardStats = async () => {
       pendingCount: pendingPaymentsCount,
       failedCount: failedPaymentsCount,
       totalRevenue: totalCollectedRevenue,
+      subscriptionRevenue,
+      oneTimeRevenue,
       currency: 'INR',
     },
     pricing: {
       currentPaidPrice,
       currency: 'INR',
       currencySymbol: '₹',
+      billingPeriod: 'monthly',
     },
     recentUsers,
     recentPayments,

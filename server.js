@@ -18,6 +18,8 @@ import purchaseRoutes from './routes/purchase.routes.js';
 import portfolioRoutes from './routes/portfolio.routes.js';
 import healthRoutes from './routes/health.routes.js';
 import adminRoutes from './routes/admin.routes.js';
+import subscriptionRoutes from './routes/subscription.routes.js';
+import paymentRoutes from './routes/payment.routes.js';
 
 dotenv.config();
 
@@ -38,6 +40,11 @@ app.use(
 app.use(cors({ origin: CORS_ORIGIN }));
 app.use(compression());
 app.use(morgan(NODE_ENV === 'development' ? 'dev' : 'combined'));
+
+// Webhook Raw Body Parser (MUST be before express.json for cryptographic signature validation)
+app.use('/api/payments/razorpay/webhook', express.raw({ type: 'application/json' }));
+app.use('/api/subscriptions/webhook', express.raw({ type: 'application/json' }));
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
@@ -52,6 +59,9 @@ app.use('/api/rates', goldRateRoutes);
 app.use('/api/gold-rates', goldRateRoutes);
 app.use('/api/gold-rate', goldRateRoutes);
 app.use('/api/gold', goldRateRoutes);
+app.use('/api/subscription', subscriptionRoutes);
+app.use('/api/subscriptions', subscriptionRoutes);
+app.use('/api/payments', paymentRoutes);
 app.use('/api/purchases', purchaseRoutes);
 app.use('/api/assets', purchaseRoutes);
 app.use('/api/portfolio', portfolioRoutes);
@@ -85,8 +95,10 @@ const startServer = async () => {
     console.error('Failed to initialize database:', error.message);
   }
 
-  app.listen(PORT, () => {
-    console.log(`✨ Gold Tracker Server running on http://localhost:${PORT}`);
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`✨ Gold Tracker Server running on:`);
+    console.log(`   - Local:   http://localhost:${PORT}`);
+    console.log(`   - Network: http://10.44.139.243:${PORT}`);
   });
 };
 

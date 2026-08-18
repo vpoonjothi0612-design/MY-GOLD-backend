@@ -6,6 +6,7 @@ import { GoldPurchase, PurchaseDocument } from '../models/index.js';
 import { getLatestGoldRatesMap } from './goldRate.service.js';
 import { calculatePurchaseDetails, calculatePortfolioSummary } from '../utils/calculations.js';
 import { storePurchaseDocument, removePurchaseFilesFromDisk } from './document.service.js';
+import { checkUserEntitlement, incrementFreeEntryUsage } from './entitlement.service.js';
 
 export const getAllPurchasesWithMetrics = async (userId, locationParam = {}, filters = {}) => {
   if (!userId) {
@@ -263,6 +264,15 @@ export const createPurchase = async (userId, purchaseData, files = {}) => {
 
   const calculatedPurchaseValue = Number((parsedWeight * parsedRate).toFixed(2));
 
+  // ENTITLEMENT CHECK
+  const entitlement = await checkUserEntitlement(userId);
+  if (!entitlement.canCreate) {
+    const err = new Error('PAYMENT_REQUIRED');
+    err.statusCode = 402;
+    err.code = 'FREE_LIMIT_REACHED';
+    throw err;
+  }
+
   // Execute database creation within a Transaction
   const transaction = await sequelize.transaction();
 
@@ -283,6 +293,9 @@ export const createPurchase = async (userId, purchaseData, files = {}) => {
     );
 
     createdPurchaseId = newRecord.id;
+
+    // Increment free entry usage
+    await incrementFreeEntryUsage(userId, transaction);
 
     const savedDocuments = {};
 

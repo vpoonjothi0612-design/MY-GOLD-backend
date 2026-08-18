@@ -21,6 +21,10 @@ export const OTPVerification = sequelize.define('OTPVerification', {
     type: DataTypes.STRING(255),
     allowNull: false,
   },
+  metadata: {
+    type: DataTypes.JSON,
+    allowNull: true,
+  },
   expires_at: {
     type: DataTypes.DATE,
     allowNull: false,

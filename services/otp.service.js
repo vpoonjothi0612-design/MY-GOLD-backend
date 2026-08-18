@@ -18,7 +18,7 @@ export const generateNumericOTP = (length = 6) => {
 /**
  * Requests an OTP for a given mobile number and purpose.
  */
-export const requestOtp = async (mobile, purpose) => {
+export const requestOtp = async (mobile, purpose, metadata = null) => {
   // Check if there's an existing unverified OTP for this purpose
   const existingRecord = await OTPVerification.findOne({
     where: { mobile_number: mobile, purpose, verified_at: null },
@@ -49,6 +49,7 @@ export const requestOtp = async (mobile, purpose) => {
     existingRecord.resend_count += 1;
     existingRecord.last_sent_at = now;
     existingRecord.attempt_count = 0; // Reset attempts on new OTP request
+    if (metadata !== null) existingRecord.metadata = metadata;
     await existingRecord.save();
     record = existingRecord;
   } else {
@@ -59,13 +60,14 @@ export const requestOtp = async (mobile, purpose) => {
       otp_hash: otpHash,
       expires_at: expiresAt,
       last_sent_at: now,
+      metadata: metadata,
     });
   }
 
   // Send the SMS
   await sendSmsOtp(mobile, plainOtp, purpose);
 
-  return { success: true, message: 'OTP sent successfully.' };
+  return { success: true, message: 'OTP sent successfully.', otp: plainOtp };
 };
 
 /**
@@ -106,16 +108,18 @@ export const verifyOtp = async (mobile, plainOtp, purpose) => {
   record.verified_at = now;
   await record.save();
 
-  return { success: true, message: 'Mobile verified successfully.' };
+  return record;
 };
 
 export const normalizeMobile = (mobile) => {
   if (!mobile) return null;
-  // Strip everything except digits
-  let cleaned = mobile.replace(/\D/g, '');
-  // If starts with 91 and has 12 digits, strip 91
+  let cleaned = String(mobile).replace(/\D/g, '');
+  cleaned = cleaned.replace(/^0+/, '');
   if (cleaned.length === 12 && cleaned.startsWith('91')) {
     cleaned = cleaned.substring(2);
+  }
+  if (cleaned.length > 10) {
+    cleaned = cleaned.slice(-10);
   }
   return cleaned;
 };

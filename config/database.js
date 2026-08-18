@@ -42,21 +42,30 @@ if (dbDialect === 'mysql') {
 
 export const initializeDatabase = async () => {
   try {
+    if (dbDialect === 'mysql') {
+      try {
+        const mysql = await import('mysql2/promise');
+        const conn = await mysql.default.createConnection({
+          host: dbHost,
+          port: dbPort,
+          user: dbUser,
+          password: dbPassword,
+        });
+        await conn.query(`CREATE DATABASE IF NOT EXISTS \`${dbName}\`;`);
+        await conn.end();
+      } catch (dbErr) {
+        console.warn(`[Database Auto-Create Warning]:`, dbErr.message);
+      }
+    }
+
     await sequelize.authenticate();
     console.log(`Database connected successfully using ${sequelize.getDialect().toUpperCase()}.`);
+    await sequelize.sync({ alter: false });
+    console.log(`All database tables synced successfully in ${dbDialect.toUpperCase()}.`);
     return sequelize;
   } catch (error) {
-    console.warn(`MySQL connection error: ${error.message}`);
-    console.log('Falling back to SQLite (database.sqlite) for instant runnable demo.');
-    
-    // In case of MySQL auth failure, dynamically switch dialect configuration
-    sequelize = new Sequelize({
-      dialect: 'sqlite',
-      storage: sqliteStorage,
-      logging: false,
-    });
-    
-    return sequelize;
+    console.error(`Database initialization error:`, error.message);
+    throw error;
   }
 };
 
