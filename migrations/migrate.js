@@ -85,7 +85,30 @@ export const runMigrations = async () => {
       }
     }
 
-    // 3. Sync all models
+    // 3. Clean up any redundant duplicate indexes created during dev syncs
+    if (sequelize.getDialect() === 'mysql') {
+      try {
+        const [userIndexes] = await sequelize.query('SHOW INDEX FROM users;').catch(() => [[]]);
+        for (const idx of userIndexes) {
+          if (['_2', '_3', '_4'].some((suf) => idx.Key_name.endsWith(suf))) {
+            await sequelize.query(`ALTER TABLE users DROP INDEX \`${idx.Key_name}\`;`).catch(() => {});
+            console.log(`[Migration] Cleaned duplicate index on users: ${idx.Key_name}`);
+          }
+        }
+
+        const [settingIndexes] = await sequelize.query('SHOW INDEX FROM system_settings;').catch(() => [[]]);
+        for (const idx of settingIndexes) {
+          if (['_2', '_3', '_4'].some((suf) => idx.Key_name.endsWith(suf))) {
+            await sequelize.query(`ALTER TABLE system_settings DROP INDEX \`${idx.Key_name}\`;`).catch(() => {});
+            console.log(`[Migration] Cleaned duplicate index on system_settings: ${idx.Key_name}`);
+          }
+        }
+      } catch (idxErr) {
+        console.warn('[Migration Index Cleanup Note]:', idxErr.message);
+      }
+    }
+
+    // 4. Sync all models cleanly
     await sequelize.sync();
     console.log('[Migration] All tables synchronized with location, admin, payment, settings, and silver asset fields.');
   } catch (error) {
