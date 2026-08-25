@@ -631,12 +631,62 @@ export const updateAdminMetalRate = async (adminId, { metal, purity, rate, reaso
   };
 };
 
+/**
+ * Permanently delete a user account and associated records
+ */
+export const deleteUserById = async (adminId, userId) => {
+  const targetUser = await User.findByPk(userId);
+  if (!targetUser) {
+    const error = new Error('User not found.');
+    error.statusCode = 404;
+    throw error;
+  }
+
+  // Prevent admin from deleting themselves
+  if (targetUser.id === Number(adminId)) {
+    const error = new Error('You cannot delete your own administrator account.');
+    error.statusCode = 400;
+    throw error;
+  }
+
+  // Prevent deleting other admin accounts
+  if (targetUser.role === 'admin') {
+    const error = new Error('Administrator accounts cannot be deleted directly.');
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const username = targetUser.username;
+  const email = targetUser.email || 'No email';
+  const phone = targetUser.phone || 'No phone';
+
+  // Audit log before deleting
+  await AuditLog.create({
+    admin_id: adminId,
+    action: 'USER_DELETED',
+    target_type: 'User',
+    target_id: String(targetUser.id),
+    old_value: `${username} (${email})`,
+    new_value: 'PERMANENTLY_DELETED',
+    description: `Admin deleted user account ${username} (Email: ${email}, Phone: ${phone}).`,
+  });
+
+  await targetUser.destroy();
+
+  return {
+    id: userId,
+    username,
+    email,
+  };
+};
+
 export default {
   getDashboardStats,
   getUsers,
   getUserDetails,
   updateUserStatus,
   updateUserPlan,
+  deleteUserById,
   getPricingSettings,
   updatePricingSetting,
   getAuditLogs,

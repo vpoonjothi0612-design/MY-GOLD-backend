@@ -4,6 +4,7 @@ import {
   getUserDetails,
   updateUserStatus,
   updateUserPlan,
+  deleteUserById,
   getPricingSettings,
   updatePricingSetting,
   getAuditLogs,
@@ -237,12 +238,32 @@ export const changeMetalRate = async (req, res, next) => {
   }
 };
 
+export const deleteUser = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const deleted = await deleteUserById(req.user.id, id);
+
+    return res.status(200).json({
+      success: true,
+      message: `User account '${deleted.username}' was permanently deleted.`,
+      data: deleted,
+    });
+  } catch (error) {
+    const status = error.statusCode || 400;
+    return res.status(status).json({
+      success: false,
+      message: error.message || 'Failed to delete user.',
+    });
+  }
+};
+
 export default {
   getStats,
   listUsers,
   getUser,
   changeUserStatus,
   changeUserPlan,
+  deleteUser,
   getPricing,
   changePricing,
   listAuditLogs,

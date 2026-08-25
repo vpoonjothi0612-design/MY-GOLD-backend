@@ -172,10 +172,21 @@ export const requestRegisterOtp = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Username and mobile number are required.' });
     }
 
+    const cleanUsername = String(username).trim();
+    if (cleanUsername.length < 3) {
+      return res.status(400).json({ success: false, message: 'Username must be at least 3 characters.' });
+    }
+    if (!/^[a-zA-Z\s]+$/.test(cleanUsername)) {
+      return res.status(400).json({ success: false, message: 'Username can only contain alphabets and spaces.' });
+    }
+
     const normMobile = normalizeMobile(mobile);
+    if (!normMobile || normMobile.length !== 10) {
+      return res.status(400).json({ success: false, message: 'Please provide a valid 10-digit mobile number.' });
+    }
 
     // Check if username is taken
-    const existingUser = await User.findOne({ where: { username } });
+    const existingUser = await User.findOne({ where: { username: cleanUsername } });
     if (existingUser) {
       return res.status(400).json({ success: false, message: 'Username is already taken.' });
     }
@@ -204,7 +215,15 @@ export const verifyRegisterOtp = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Username, mobile, and OTP are required.' });
     }
 
+    const cleanUsername = String(username).trim();
+    if (!/^[a-zA-Z\s]+$/.test(cleanUsername)) {
+      return res.status(400).json({ success: false, message: 'Username can only contain alphabets and spaces.' });
+    }
+
     const normMobile = normalizeMobile(mobile);
+    if (!normMobile || normMobile.length !== 10) {
+      return res.status(400).json({ success: false, message: 'Please provide a valid 10-digit mobile number.' });
+    }
     await verifyOtp(normMobile, otp, 'REGISTRATION');
 
     let passwordHash = undefined;
@@ -214,7 +233,7 @@ export const verifyRegisterOtp = async (req, res, next) => {
 
     // Create user on success
     const newUser = await User.create({
-      username,
+      username: cleanUsername,
       email: email || undefined,
       password_hash: passwordHash,
       phone: normMobile,
@@ -484,12 +503,20 @@ export const verifyRegisterMsg91 = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Username, mobile, and MSG91 accessToken are required.' });
     }
 
+    const cleanUsername = String(username).trim();
+    if (!/^[a-zA-Z\s]+$/.test(cleanUsername)) {
+      return res.status(400).json({ success: false, message: 'Username can only contain alphabets and spaces.' });
+    }
+
     const verification = await verifyMsg91AccessToken(accessToken);
     if (!verification.valid) {
       return res.status(400).json({ success: false, message: verification.message || 'Invalid MSG91 verification token.' });
     }
 
     const normMobile = normalizeMobile(mobile);
+    if (!normMobile || normMobile.length !== 10) {
+      return res.status(400).json({ success: false, message: 'Please provide a valid 10-digit mobile number.' });
+    }
 
     // Check duplicate
     const existing = await User.findOne({ where: { phone: normMobile } });
@@ -503,7 +530,7 @@ export const verifyRegisterMsg91 = async (req, res, next) => {
     }
 
     const newUser = await User.create({
-      username,
+      username: cleanUsername,
       email: email || undefined,
       password_hash: passwordHash,
       phone: normMobile,

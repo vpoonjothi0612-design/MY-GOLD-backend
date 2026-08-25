@@ -5,6 +5,7 @@ import {
   getUser,
   changeUserStatus,
   changeUserPlan,
+  deleteUser,
   getPricing,
   changePricing,
   listAuditLogs,
@@ -26,6 +27,7 @@ router.get('/users', listUsers);
 router.get('/users/:id', getUser);
 router.patch('/users/:id/status', changeUserStatus);
 router.patch('/users/:id/plan', changeUserPlan);
+router.delete('/users/:id', deleteUser);
 
 // Pricing configuration endpoints
 router.get('/pricing', getPricing);
